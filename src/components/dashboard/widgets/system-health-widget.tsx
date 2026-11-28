@@ -1,5 +1,7 @@
 'use client'
 
+import { A360_OBSERVATION_MODE } from '@/lib/a360-mode'
+
 import { useState } from 'react'
 import { HealthRow, formatUptime, type DashboardData } from '../widget-primitives'
 
@@ -47,7 +49,7 @@ export function SystemHealthWidget({ data }: { data: DashboardData }) {
         onClick={() => setExpanded(!expanded)}
         className="w-full px-4 py-2.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-2xs text-muted-foreground hover:bg-secondary/20 transition-smooth rounded-xl"
       >
-        <span className="text-xs font-semibold text-foreground/80">System</span>
+        <span className="text-xs font-semibold text-foreground/80">{A360_OBSERVATION_MODE ? 'Hosting Server' : 'System'}</span>
 
         {cpuPct != null && (
           <span>CPU <span className={`font-mono-tight ${cpuPct > 80 ? 'text-red-400' : cpuPct > 60 ? 'text-amber-400' : 'text-foreground/70'}`}>{cpuPct}%</span></span>
@@ -81,10 +83,10 @@ export function SystemHealthWidget({ data }: { data: DashboardData }) {
         <div className="px-4 pb-3 pt-1 space-y-2.5 border-t border-border/50">
           {isLocal ? (
             <>
-              <HealthRow label="Local OS" value={localOsStatus.value} status={localOsStatus.status} />
+              <HealthRow label={A360_OBSERVATION_MODE ? "Hosting Server OS" : "Local OS"} value={localOsStatus.value} status={localOsStatus.status} />
               <HealthRow label="Claude Runtime" value={claudeHealth.value} status={claudeHealth.status} />
               <HealthRow label="Codex Runtime" value={codexHealth.value} status={codexHealth.status} />
-              <HealthRow label="Hermes Runtime" value={hermesHealth.value} status={hermesHealth.status} />
+              {!A360_OBSERVATION_MODE && <HealthRow label="Hermes Runtime" value={hermesHealth.value} status={hermesHealth.status} />}
               <HealthRow label="MC Core" value={mcHealth.value} status={mcHealth.status} />
             </>
           ) : (

@@ -1,5 +1,7 @@
 'use client'
 
+import { A360_OBSERVATION_MODE } from '@/lib/a360-mode'
+
 import {
   QuickAction,
   SpawnActionIcon,
@@ -19,6 +21,11 @@ function getContextualActions(data: DashboardData): Array<{
   icon: React.ReactNode
   priority: number
 }> {
+  if (A360_OBSERVATION_MODE) return [
+    { label: 'Saved Chats', desc: 'Read Claude + Codex history', tab: 'chat', icon: <SessionIcon />, priority: 100 },
+    { label: 'Relay Activity', desc: 'Delivery events and freshness', tab: 'activity', icon: <LogActionIcon />, priority: 90 },
+    { label: 'Task Board', desc: 'Builderz records; not live Jira', tab: 'tasks', icon: <TaskActionIcon />, priority: 80 },
+  ]
   const {
     isLocal,
     activeSessions,
@@ -88,7 +95,7 @@ function getContextualActions(data: DashboardData): Array<{
   if (isLocal) {
     actions.push({
       label: 'Sessions',
-      desc: 'Claude + Codex + Hermes',
+      desc: A360_OBSERVATION_MODE ? 'Claude + Codex' : 'Claude + Codex + Hermes',
       tab: 'sessions',
       icon: <SessionIcon />,
       priority: 30,

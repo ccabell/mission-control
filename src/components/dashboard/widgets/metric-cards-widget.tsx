@@ -1,5 +1,7 @@
 'use client'
 
+import { A360_OBSERVATION_MODE } from '@/lib/a360-mode'
+
 import {
   MetricCard,
   SessionIcon,
@@ -48,20 +50,21 @@ export function MetricCardsWidget({ data }: { data: DashboardData }) {
       <section className="grid grid-cols-2 xl:grid-cols-6 gap-3">
         <MetricCard
           label="Claude"
-          value={isClaudeLoading ? '...' : claudeActive}
-          total={isClaudeLoading ? undefined : (claudeStats?.total_sessions ?? claudeLocalSessions.length)}
-          subtitle="active sessions"
+          value={isClaudeLoading ? '...' : A360_OBSERVATION_MODE ? 'Unknown' : claudeActive}
+          total={isClaudeLoading ? undefined : (A360_OBSERVATION_MODE ? claudeLocalSessions.length : claudeStats?.total_sessions ?? claudeLocalSessions.length)}
+          subtitle={A360_OBSERVATION_MODE ? "listed chats; activity unknown" : "active sessions"}
           icon={<SessionIcon />}
           color="blue"
         />
         <MetricCard
           label="Codex"
-          value={isSessionsLoading ? '...' : codexActive}
+          value={isSessionsLoading ? '...' : A360_OBSERVATION_MODE ? 'Unknown' : codexActive}
           total={isSessionsLoading ? undefined : codexLocalSessions.length}
-          subtitle="active sessions"
+          subtitle={A360_OBSERVATION_MODE ? "listed chats; activity unknown" : "active sessions"}
           icon={<SessionIcon />}
           color="green"
         />
+        {!A360_OBSERVATION_MODE && (
         <MetricCard
           label="Hermes"
           value={isSessionsLoading ? '...' : hermesActive}
@@ -70,24 +73,25 @@ export function MetricCardsWidget({ data }: { data: DashboardData }) {
           icon={<SessionIcon />}
           color="purple"
         />
+        )}
         <MetricCard
-          label="System Load"
+          label={A360_OBSERVATION_MODE ? "Hosting Server Load" : "System Load"}
           value={isSystemLoading ? '...' : `${systemLoad}%`}
           subtitle={`mem ${memPct ?? '-'} · disk ${Number.isFinite(diskPct) ? `${diskPct}%` : '-'}`}
           icon={<ActivityIconMini />}
           color={systemLoad > 85 ? 'red' : 'purple'}
         />
         <MetricCard
-          label="Tokens"
-          value={isClaudeLoading ? '...' : formatTokensShort((claudeStats?.total_input_tokens ?? 0) + (claudeStats?.total_output_tokens ?? 0))}
-          subtitle={isClaudeLoading ? undefined : `${formatTokensShort(claudeStats?.total_input_tokens ?? 0)} in · ${formatTokensShort(claudeStats?.total_output_tokens ?? 0)} out`}
+          label={A360_OBSERVATION_MODE ? "Token Usage" : "Tokens"}
+          value={A360_OBSERVATION_MODE ? 'Unknown' : isClaudeLoading ? '...' : formatTokensShort((claudeStats?.total_input_tokens ?? 0) + (claudeStats?.total_output_tokens ?? 0))}
+          subtitle={A360_OBSERVATION_MODE ? "No verified usage feed" : isClaudeLoading ? undefined : `${formatTokensShort(claudeStats?.total_input_tokens ?? 0)} in · ${formatTokensShort(claudeStats?.total_output_tokens ?? 0)} out`}
           icon={<TokenIcon />}
           color="purple"
         />
         <MetricCard
-          label="Cost"
-          value={isClaudeLoading ? '...' : (subscriptionLabel ? (subscriptionPrice ? `$${subscriptionPrice}/mo` : 'Included') : `$${(claudeStats?.total_estimated_cost ?? 0).toFixed(2)}`)}
-          subtitle={subscriptionLabel ? `${subscriptionLabel} plan` : 'estimated'}
+          label={A360_OBSERVATION_MODE ? "Billed Cost" : "Cost"}
+          value={A360_OBSERVATION_MODE ? 'Unknown' : isClaudeLoading ? '...' : (subscriptionLabel ? (subscriptionPrice ? `$${subscriptionPrice}/mo` : 'Included') : `$${(claudeStats?.total_estimated_cost ?? 0).toFixed(2)}`)}
+          subtitle={A360_OBSERVATION_MODE ? "No billing feed connected" : subscriptionLabel ? `${subscriptionLabel} plan` : 'estimated'}
           icon={<CostIcon />}
           color={errorCount > 0 ? 'red' : 'green'}
         />
@@ -101,7 +105,7 @@ export function MetricCardsWidget({ data }: { data: DashboardData }) {
       <MetricCard label="Sessions" value={activeSessions} total={sessions.length} subtitle="active / total" icon={<SessionIcon />} color="blue" />
       <MetricCard label="Agent Capacity" value={onlineAgents} subtitle={`${dbStats?.agents.total ?? agents.length} total`} icon={<AgentIcon />} color="green" />
       <MetricCard label="Queue" value={backlogCount} subtitle={`${runningTasks} running`} icon={<TaskIcon />} color={backlogCount > 12 ? 'red' : 'purple'} />
-      <MetricCard label="System Load" value={isSystemLoading ? '...' : `${systemLoad}%`} subtitle={`errors ${errorCount}`} icon={<ActivityIconMini />} color={systemLoad > 85 || errorCount > 0 ? 'red' : 'blue'} />
+      <MetricCard label={A360_OBSERVATION_MODE ? "Hosting Server Load" : "System Load"} value={isSystemLoading ? '...' : `${systemLoad}%`} subtitle={`errors ${errorCount}`} icon={<ActivityIconMini />} color={systemLoad > 85 || errorCount > 0 ? 'red' : 'blue'} />
     </section>
   )
 }

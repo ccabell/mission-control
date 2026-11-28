@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { A360_OBSERVATION_MODE } from '@/lib/a360-mode'
 import net from 'node:net'
 import os from 'node:os'
-import { existsSync, statSync } from 'node:fs'
+import { existsSync, statSync, statfsSync } from 'node:fs'
 import path from 'node:path'
 import { runCommand, runOpenClaw, runClawdbot } from '@/lib/command'
 import { config } from '@/lib/config'
@@ -254,6 +255,22 @@ function getDbStats(workspaceId: number) {
 }
 
 async function getSystemStatus(workspaceId: number, includeGlobalRuntime: boolean) {
+  if (A360_OBSERVATION_MODE) {
+    // Hosting server only. No gateway scans, shell commands, or agent-state writes.
+    const total = os.totalmem()
+    const available = os.freemem()
+    let disk = {}
+    try {
+      const fs = statfsSync(config.dataDir)
+      const bytes = fs.blocks * fs.bsize
+      const free = fs.bavail * fs.bsize
+      disk = { total: bytes, used: bytes - free, available: free,
+        usage: bytes > 0 ? `${Math.round((bytes - free) / bytes * 100)}%` : null }
+    } catch { /* Disk unknown when the volume cannot be read. */ }
+    return { timestamp: Date.now(), uptime: os.uptime() * 1000,
+      memory: { total: Math.round(total / 1048576), used: Math.round((total - available) / 1048576), available: Math.round(available / 1048576) },
+      disk, sessions: { total: null, active: null }, processes: [], scope: 'hosting-server' }
+  }
   const status: any = {
     timestamp: Date.now(),
     uptime: 0,
@@ -535,8 +552,8 @@ async function performHealthCheck() {
     })
   }
 
-  // Check gateway connection
-  try {
+  // No gateway belongs to the A360 observation deployment.
+  if (!A360_OBSERVATION_MODE) try {
     const gatewayStatus = await getGatewayStatus()
     health.checks.push({
       name: 'Gateway',
@@ -613,6 +630,12 @@ async function performHealthCheck() {
 }
 
 async function getCapabilities(request?: NextRequest, includeGlobalRuntime = true) {
+  if (A360_OBSERVATION_MODE) return {
+    gateway: false, openclawHome: false, claudeHome: false, claudeSessions: 0,
+    hermesInstalled: false, hermesSessions: 0, subscription: null, subscriptions: [],
+    processUser: 'A360', interfaceMode: 'essential', dashboardRegistration: null,
+    isDocker: existsSync('/.dockerenv'),
+  }
   // Probe configured gateways (if any) or fall back to the default port.
   // A DB row alone isn't enough — the gateway must actually be reachable.
   let gatewayReachable = false

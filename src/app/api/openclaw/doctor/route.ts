@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { A360_OBSERVATION_MODE } from '@/lib/a360-mode'
 import { runtimeDiscoveryEnabled } from '@/lib/runtime-discovery-policy'
 import { requireRole } from '@/lib/auth'
 import { runOpenClaw } from '@/lib/command'
@@ -114,6 +115,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: auth.error }, { status: auth.status })
   }
 
+  if (A360_OBSERVATION_MODE) return NextResponse.json({ enabled: false, summary: 'OpenClaw is not used by this A360 console.' })
   if (!runtimeDiscoveryEnabled('openclaw')) return new NextResponse(null, { status: 204 })
 
   // 1) Cache hit — return immediately.
@@ -149,6 +151,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: auth.error }, { status: auth.status })
   }
 
+  if (A360_OBSERVATION_MODE) return NextResponse.json({ error: 'OpenClaw is not used by this A360 console.' }, { status: 409 })
   if (!runtimeDiscoveryEnabled('openclaw')) {
     return NextResponse.json({ error: 'OpenClaw integration is disabled on this host' }, { status: 403 })
   }

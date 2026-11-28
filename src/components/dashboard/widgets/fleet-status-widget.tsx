@@ -1,5 +1,7 @@
 'use client'
 
+import { A360_OBSERVATION_MODE } from '@/lib/a360-mode'
+
 import type { DashboardData } from '../widget-primitives'
 
 /** Simple SVG sparkline from an array of numbers */
@@ -77,9 +79,9 @@ export function FleetStatusWidget({ data }: { data: DashboardData }) {
         {
           name: 'Claude',
           active: claudeActive,
-          total: claudeStats?.total_sessions ?? claudeLocalSessions.length,
+          total: A360_OBSERVATION_MODE ? claudeLocalSessions.length : claudeStats?.total_sessions ?? claudeLocalSessions.length,
           sessions: claudeLocalSessions,
-          cost: claudeStats?.total_estimated_cost ?? null,
+          cost: A360_OBSERVATION_MODE ? null : claudeStats?.total_estimated_cost ?? null,
           color: 'text-blue-400',
           sparkColor: '#60a5fa',
           onClick: () => navigateToPanel('sessions'),
@@ -139,7 +141,7 @@ export function FleetStatusWidget({ data }: { data: DashboardData }) {
         <h3 className="text-sm font-semibold">Fleet Status</h3>
       </div>
       <div className="divide-y divide-border/30">
-        {rows.map((row) => {
+        {rows.filter(row => !A360_OBSERVATION_MODE || row.name !== 'Hermes').map((row) => {
           const sparkData = getSessionSparkline(row.sessions)
           const isGateway = row.name === 'Gateway'
 
@@ -166,12 +168,12 @@ export function FleetStatusWidget({ data }: { data: DashboardData }) {
                 ) : isLoading ? (
                   '...'
                 ) : (
-                  <>{row.active} active</>
+                  <>{A360_OBSERVATION_MODE ? 'Unknown' : `${row.active} active`}</>
                 )}
               </span>
 
               {/* Sparkline */}
-              <Sparkline data={sparkData} color={row.sparkColor} />
+              {!A360_OBSERVATION_MODE && <Sparkline data={sparkData} color={row.sparkColor} />}
 
               {/* Total */}
               <span className="text-2xs text-muted-foreground w-16 shrink-0 font-mono-tight">
@@ -180,7 +182,7 @@ export function FleetStatusWidget({ data }: { data: DashboardData }) {
                 ) : isLoading ? (
                   ''
                 ) : (
-                  `${row.total} total`
+                  `${row.total} ${A360_OBSERVATION_MODE ? 'listed' : 'total'}`
                 )}
               </span>
 
@@ -190,7 +192,7 @@ export function FleetStatusWidget({ data }: { data: DashboardData }) {
               </span>
 
               {/* Utilization bar (sessions with activity) */}
-              {!isGateway && !isLoading && row.total > 0 && (
+              {!A360_OBSERVATION_MODE && !isGateway && !isLoading && row.total > 0 && (
                 <span className="hidden lg:inline-flex h-1.5 w-16 rounded-full bg-secondary overflow-hidden">
                   <span
                     className={`h-full rounded-full transition-all duration-500 ${

@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { ThemeSelector } from '@/components/ui/theme-selector'
 import { LanguageSwitcher } from '@/components/ui/language-switcher'
 import { DigitalClock } from '@/components/ui/digital-clock'
+import { A360_OBSERVATION_MODE } from '@/lib/a360-mode'
 import { getNavigationMetrics, navigationMetricEventName } from '@/lib/navigation-metrics'
 
 interface SearchResult {
@@ -346,7 +347,7 @@ export function HeaderBar() {
         {/* Right: status + actions */}
         <div className="flex items-center justify-end gap-1.5 md:gap-2 min-w-0 shrink-0 ml-auto">
           <div className="hidden xl:flex items-center gap-3">
-            <Stat label={th('sessions')} value={`${activeSessions}/${sessions.length}`} />
+            <Stat label={A360_OBSERVATION_MODE ? 'Listed Chats' : th('sessions')} value={A360_OBSERVATION_MODE ? String(sessions.length) : `${activeSessions}/${sessions.length}`} />
             <NavigationLatencyStat />
             <SseBadge connected={connection.sseConnected ?? false} />
             <DigitalClock />
@@ -472,7 +473,7 @@ function ModeBadge({
     return (
       <div className="flex items-center gap-1.5 px-2 py-1 rounded-md text-2xs bg-void-cyan/10 border border-void-cyan/25">
         <span className="w-1.5 h-1.5 rounded-full bg-void-cyan" />
-        <span className="font-medium text-void-cyan">{th('local')}</span>
+        <span className="font-medium text-void-cyan">{A360_OBSERVATION_MODE ? 'Observing' : th('local')}</span>
       </div>
     )
   }
