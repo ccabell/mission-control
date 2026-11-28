@@ -550,7 +550,7 @@ function detectClaude(): RuntimeStatus {
     }
   }
 
-  return { id: 'claude', ...meta, installed, version, running: false, authenticated }
+  return { id: 'claude', ...meta, installed, version, running: false, runningChecked: false, authenticated }
 }
 
 function detectCodex(): RuntimeStatus {
@@ -572,7 +572,7 @@ function detectCodex(): RuntimeStatus {
     }
   }
 
-  return { id: 'codex', ...meta, installed, version, running: false, authenticated }
+  return { id: 'codex', ...meta, installed, version, running: false, runningChecked: false, authenticated }
 }
 
 function detectOpenCode(): RuntimeStatus {
