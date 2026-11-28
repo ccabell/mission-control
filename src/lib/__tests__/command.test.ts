@@ -12,7 +12,7 @@ vi.mock('node:child_process', () => ({
   },
 }))
 
-import { runCommand } from '@/lib/command'
+import { runCommand, runOpenClaw } from '@/lib/command'
 
 class FakeChild extends EventEmitter {
   stdout = new EventEmitter()
@@ -25,6 +25,15 @@ class FakeChild extends EventEmitter {
 }
 
 describe('runCommand', () => {
+  it('never spawns a disabled OpenClaw integration', async () => {
+    vi.stubEnv('MC_DISABLED_RUNTIMES', 'openclaw')
+    try {
+      await expect(runOpenClaw(['doctor'])).rejects.toThrow('integration is disabled')
+      expect(spawnMock).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
   beforeEach(() => {
     spawnMock.mockReset()
   })

@@ -19,6 +19,19 @@ vi.mock('better-sqlite3', () => ({
 }))
 
 describe('isHermesGatewayRunning', () => {
+  it('does not probe binaries, processes or session databases when disabled', async () => {
+    vi.stubEnv('MC_DISABLED_RUNTIMES', 'hermes')
+    try {
+      const processProbe = vi.spyOn(process, 'kill')
+      const { isHermesInstalled, isHermesGatewayRunning, scanHermesSessions } = await import('@/lib/hermes-sessions')
+      expect(isHermesInstalled()).toBe(false)
+      expect(isHermesGatewayRunning()).toBe(false)
+      expect(scanHermesSessions()).toEqual([])
+      expect(processProbe).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
   beforeEach(() => {
     vi.resetModules()
     tempHome = mkdtempSync(join(tmpdir(), 'mc-hermes-test-'))

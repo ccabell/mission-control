@@ -10,6 +10,7 @@ import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import Database from 'better-sqlite3'
 import { config } from './config'
+import { runtimeDiscoveryEnabled } from './runtime-discovery-policy'
 import { logger } from './logger'
 
 const ACTIVE_THRESHOLD_MS = 5 * 60 * 1000 // 5 minutes — hermes sessions are shorter-lived
@@ -101,6 +102,7 @@ export function clearHermesDetectionCache(): void {
 }
 
 export function isHermesInstalled(): boolean {
+  if (!runtimeDiscoveryEnabled('hermes')) return false
   // Strict detection: show Hermes UI only when Hermes CLI is actually installed on this system.
   return hasHermesCliBinary()
 }
@@ -131,6 +133,7 @@ function parseGatewayPid(raw: string): number | null {
 }
 
 export function isHermesGatewayRunning(): boolean {
+  if (!runtimeDiscoveryEnabled('hermes')) return false
   const pidPath = getHermesPidPath()
   if (!existsSync(pidPath)) return false
 
@@ -153,6 +156,7 @@ function epochSecondsToISO(epoch: number | null): string | null {
 }
 
 export function scanHermesSessions(limit = DEFAULT_SESSION_LIMIT): HermesSessionStats[] {
+  if (!runtimeDiscoveryEnabled('hermes')) return []
   const dbPath = getHermesDbPath()
   if (!existsSync(dbPath)) return []
 

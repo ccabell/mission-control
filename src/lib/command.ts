@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process'
 import path from 'node:path'
+import { runtimeDiscoveryEnabled } from './runtime-discovery-policy'
 import { config } from './config'
 
 interface CommandOptions {
@@ -110,6 +111,9 @@ export function runCommand(
 }
 
 export function runOpenClaw(args: string[], options: CommandOptions = {}) {
+  if (!runtimeDiscoveryEnabled('openclaw')) {
+    return Promise.reject(new Error('OpenClaw integration is disabled on this host'))
+  }
   // Explicitly pass OPENCLAW_STATE_DIR so the CLI uses the exact resolved path.
   // Without this, the CLI may interpret OPENCLAW_HOME as a parent directory and
   // append ".openclaw" to it — causing double-nesting when OPENCLAW_HOME is

@@ -36,6 +36,17 @@ const fakeFixRequest = () => new Request('http://localhost/api/openclaw/doctor',
 })
 
 describe('GET /api/openclaw/doctor — single-flight + TTL cache (issue #613)', () => {
+  it('skips ambient probes and rejects fixes for a disabled integration', async () => {
+    vi.stubEnv('MC_DISABLED_RUNTIMES', 'openclaw')
+    try {
+      const route = await import('@/app/api/openclaw/doctor/route')
+      expect((await route.GET(fakeRequest())).status).toBe(204)
+      expect((await route.POST(fakeFixRequest())).status).toBe(403)
+      expect(runOpenClaw).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
   beforeEach(() => {
     // Reset module state between tests so the in-memory cache starts empty.
     vi.resetModules()

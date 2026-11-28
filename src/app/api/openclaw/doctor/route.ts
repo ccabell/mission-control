@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { runtimeDiscoveryEnabled } from '@/lib/runtime-discovery-policy'
 import { requireRole } from '@/lib/auth'
 import { runOpenClaw } from '@/lib/command'
 import { config } from '@/lib/config'
@@ -113,6 +114,8 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: auth.error }, { status: auth.status })
   }
 
+  if (!runtimeDiscoveryEnabled('openclaw')) return new NextResponse(null, { status: 204 })
+
   // 1) Cache hit — return immediately.
   const cached = doctorCache.cached
   if (cached && Date.now() - cached.fetchedAt < doctorCache.ttlMs) {
@@ -146,6 +149,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: auth.error }, { status: auth.status })
   }
 
+  if (!runtimeDiscoveryEnabled('openclaw')) {
+    return NextResponse.json({ error: 'OpenClaw integration is disabled on this host' }, { status: 403 })
+  }
   const limitKey = `${auth.user.tenant_id ?? 1}:${auth.user.workspace_id ?? 1}:${auth.user.id}`
   const limited = openClawMaintenanceLimiter(limitKey)
   if (limited) return limited

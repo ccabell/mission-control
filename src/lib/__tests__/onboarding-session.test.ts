@@ -14,16 +14,16 @@ describe('onboarding-session', () => {
     ).toEqual({ shouldOpen: true, replayFromStart: false })
   })
 
-  it('replays onboarding from the start on a fresh session after completion', () => {
+  it.each(['completed', 'skipped'] as const)('does not replay onboarding in a fresh session after it was %s', (state) => {
     expect(
       getOnboardingSessionDecision({
         isAdmin: true,
         serverShowOnboarding: false,
-        completed: true,
-        skipped: false,
+        completed: state === 'completed',
+        skipped: state === 'skipped',
         dismissedThisSession: false,
       })
-    ).toEqual({ shouldOpen: true, replayFromStart: true })
+    ).toEqual({ shouldOpen: false, replayFromStart: false })
   })
 
   it('does not reopen onboarding once dismissed in the current session', () => {
