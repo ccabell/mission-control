@@ -27,6 +27,16 @@ $env:PORT = [string]$Port
 $env:HOSTNAME = $ListenAddress
 $env:MC_ALLOWED_HOSTS = 'localhost,127.0.0.1,::1,100.79.143.126,desktop-f2n5lfh,desktop-f2n5lfh.tail397783.ts.net'
 $env:MC_WORKSPACE_ROOT = 'C:\Projects2'
+$env:MC_DISABLED_RUNTIMES = 'hermes,openclaw'
 $env:MISSION_CONTROL_DATA_DIR = (Resolve-Path -LiteralPath $DataDirectory).Path
-node .next/standalone/server.js *>> (Join-Path $DataDirectory 'mission-control.log')
-exit $LASTEXITCODE
+$serverLog = Join-Path $DataDirectory 'mission-control.log'
+# Task Scheduler did not recover an abruptly terminated child in the live
+# rehearsal. Keep recovery in the app-owned launcher as well. Stopping this
+# scheduled task still stops the supervisor; normal server exits stay normal.
+while ($true) {
+  node .next/standalone/server.js *>> $serverLog
+  $serverExitCode = $LASTEXITCODE
+  if ($serverExitCode -eq 0) { exit 0 }
+  Add-Content -LiteralPath $serverLog -Value "$([DateTime]::UtcNow.ToString('o')) Mission Control exited ($serverExitCode); restarting in 5 seconds."
+  Start-Sleep -Seconds 5
+}

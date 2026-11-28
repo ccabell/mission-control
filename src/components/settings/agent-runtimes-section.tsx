@@ -25,9 +25,11 @@ interface RuntimeStatus {
   installed: boolean
   version: string | null
   running: boolean
+  runningChecked?: boolean
   authRequired: boolean
   authHint: string
   authenticated: boolean
+  authenticationChecked?: boolean
   /** Declared per adapter version (#900) — depth of the MC integration, not host state. */
   capabilities?: RuntimeCapabilities
 }
@@ -271,7 +273,7 @@ export function AgentRuntimesSection({ showFeedback }: Props) {
                               ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
                               : 'bg-muted/20 text-muted-foreground/60 border-border/20'
                           }`}>
-                            {rt.running ? 'Running' : 'Stopped'}
+                            {rt.runningChecked === false ? 'Status not checked' : rt.running ? 'Running' : 'Stopped'}
                           </span>
                         )}
                       </div>
@@ -331,7 +333,7 @@ export function AgentRuntimesSection({ showFeedback }: Props) {
 
                     {rt.installed && rt.authRequired && (
                       <p className={`text-2xs mt-1 ${rt.authenticated ? 'text-emerald-400/70' : 'text-amber-400'}`}>
-                        {rt.authenticated ? 'Authenticated' : rt.authHint}
+                        {rt.authenticationChecked === false ? 'Sign-in not checked' : rt.authenticated ? 'Authenticated' : rt.authHint}
                       </p>
                     )}
 

@@ -38,7 +38,23 @@ const fakeFixRequest = () => new Request('http://localhost/api/openclaw/doctor',
 })
 
 describe('A360 observation deployment', () => {
-  afterEach(() => { mode.enabled = false; vi.clearAllMocks() })
+  afterEach(() => { mode.enabled = false; vi.unstubAllEnvs(); vi.clearAllMocks() })
+  it('keeps observation responses when the integration is also disabled', async () => {
+    mode.enabled = true
+    vi.stubEnv('MC_DISABLED_RUNTIMES', 'openclaw')
+    vi.resetModules()
+    runOpenClaw.mockReset()
+    requireRole.mockReturnValue({ user: { id: 1, role: 'admin' } })
+    const route = await import('@/app/api/openclaw/doctor/route')
+    const response = await route.GET(fakeRequest())
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ enabled: false })
+    expect((await route.POST(fakeFixRequest())).status).toBe(409)
+    expect(runOpenClaw).not.toHaveBeenCalled()
+    requireRole.mockReturnValue({ error: 'Unauthorized', status: 401 })
+    expect((await route.GET(fakeRequest())).status).toBe(401)
+    expect((await route.POST(fakeFixRequest())).status).toBe(401)
+  })
   it('does not spawn or repair OpenClaw, and keeps authentication required', async () => {
     mode.enabled = true
     vi.resetModules()
@@ -56,6 +72,17 @@ describe('A360 observation deployment', () => {
 })
 
 describe('GET /api/openclaw/doctor — single-flight + TTL cache (issue #613)', () => {
+  it('skips ambient probes and rejects fixes for a disabled integration', async () => {
+    vi.stubEnv('MC_DISABLED_RUNTIMES', 'openclaw')
+    try {
+      const route = await import('@/app/api/openclaw/doctor/route')
+      expect((await route.GET(fakeRequest())).status).toBe(204)
+      expect((await route.POST(fakeFixRequest())).status).toBe(403)
+      expect(runOpenClaw).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
   beforeEach(() => {
     // Reset module state between tests so the in-memory cache starts empty.
     vi.resetModules()

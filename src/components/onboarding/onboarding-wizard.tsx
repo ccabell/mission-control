@@ -46,6 +46,7 @@ interface RuntimeStatusInfo {
   authRequired: boolean
   authHint: string
   authenticated: boolean
+  authenticationChecked?: boolean
 }
 
 interface SystemCapabilities {
@@ -371,9 +372,13 @@ function StepWelcome({ isGateway, capabilities, runtimeStatuses, runtimesLoading
                     }`}>
                       {!rt.installed
                         ? t('runtimeNotInstalled')
-                        : rt.authRequired && !rt.authenticated
-                          ? t('runtimeNotAuthenticated')
-                          : t('runtimeAuthenticated')}
+                        : !rt.authRequired
+                          ? t('runtimeInstalled')
+                          : rt.authenticationChecked === false
+                            ? t('runtimeAuthNotChecked')
+                            : !rt.authenticated
+                              ? t('runtimeNotAuthenticated')
+                              : t('runtimeAuthenticated')}
                     </span>
                   </div>
                 ))}

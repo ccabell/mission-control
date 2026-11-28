@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from 'fs'
+import { closeSync, fstatSync, openSync, readSync, readdirSync, statSync } from 'fs'
 import { basename, join } from 'path'
 import { config } from './config'
 import { logger } from './logger'
@@ -6,6 +6,9 @@ import { logger } from './logger'
 const ACTIVE_THRESHOLD_MS = 90 * 60 * 1000
 const DEFAULT_FILE_SCAN_LIMIT = 120
 const FUTURE_TOLERANCE_MS = 60 * 1000
+// Session discovery must never read hundreds of MB on the HTTP event loop.
+const MAX_FILE_BYTES = 16 * 1024 * 1024
+const MAX_SCAN_BYTES = 32 * 1024 * 1024
 
 export interface CodexSessionStats {
   sessionId: string
@@ -96,12 +99,28 @@ function clampTimestamp(ms: number): number {
   return ms
 }
 
-function parseCodexSessionFile(filePath: string, fileMtimeMs: number): CodexSessionStats | null {
+function parseCodexSessionFile(filePath: string, fileMtimeMs: number, expectedSize: number): CodexSessionStats | null {
   let content: string
+  let descriptor: number | undefined
   try {
-    content = readFileSync(filePath, 'utf-8')
+    descriptor = openSync(filePath, 'r')
+    const current = fstatSync(descriptor)
+    if (!current.isFile() || current.size > expectedSize || current.size > MAX_FILE_BYTES) return null
+    // A writer may append after stat. Read at most the reserved size plus one
+    // byte, and reject growth rather than parse a partial transcript as complete.
+    const buffer = Buffer.alloc(expectedSize + 1)
+    let length = 0
+    while (length < buffer.length) {
+      const count = readSync(descriptor, buffer, length, buffer.length - length, null)
+      if (count === 0) break
+      length += count
+    }
+    if (length > expectedSize) return null
+    content = buffer.toString('utf-8', 0, length)
   } catch {
     return null
+  } finally {
+    if (descriptor !== undefined) closeSync(descriptor)
   }
 
   const lines = content.split('\n').filter(Boolean)
@@ -216,14 +235,24 @@ export function scanCodexSessions(limit = DEFAULT_FILE_SCAN_LIMIT): CodexSession
     const files = listRecentCodexSessionFiles(limit)
     const sessions: CodexSessionStats[] = []
     const selected = new Set(files.map(file => file.path))
+    let remainingBytes = MAX_SCAN_BYTES
     for (const key of sessionCache.keys()) {
       if (!selected.has(key)) sessionCache.delete(key)
     }
 
     for (const file of files) {
       const cached = sessionCache.get(file.path)
-      const parsed = cached?.mtimeMs === file.mtimeMs && cached.size === file.size
-        ? cached.session : parseCodexSessionFile(file.path, file.mtimeMs)
+      const unchanged = cached?.mtimeMs === file.mtimeMs && cached.size === file.size
+      if (!unchanged && file.size > MAX_FILE_BYTES) {
+        sessionCache.set(file.path, { mtimeMs: file.mtimeMs, size: file.size, session: null })
+        logger.warn({ sizeBytes: file.size, maxBytes: MAX_FILE_BYTES }, 'Skipping oversized Codex transcript')
+        continue
+      }
+      // Uncached files deferred by this budget remain eligible next request;
+      // already parsed sessions do not consume the disk-read budget.
+      if (!unchanged && file.size + 1 > remainingBytes) continue
+      if (!unchanged) remainingBytes -= file.size + 1
+      const parsed = unchanged ? cached.session : parseCodexSessionFile(file.path, file.mtimeMs, file.size)
       sessionCache.set(file.path, { mtimeMs: file.mtimeMs, size: file.size, session: parsed })
       if (parsed) {
         const lastMs = parsed.lastMessageAt ? new Date(parsed.lastMessageAt).getTime() : 0
