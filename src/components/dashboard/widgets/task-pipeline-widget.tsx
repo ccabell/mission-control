@@ -1,6 +1,7 @@
 'use client'
 
 import type { DashboardData } from '../widget-primitives'
+import { A360_OBSERVATION_MODE } from '@/lib/a360-mode'
 
 interface PipelineStage {
   label: string
@@ -23,13 +24,14 @@ export function TaskPipelineWidget({ data }: { data: DashboardData }) {
     { label: 'Done', count: doneCount, color: 'text-green-400', bgColor: 'bg-green-500', dotColor: 'bg-green-400' },
   ]
 
-  const hasBottleneck = reviewCount > 3
+  const hasBottleneck = !A360_OBSERVATION_MODE && reviewCount > 3
 
   if (total === 0) {
     return (
       <div className="panel">
+        {A360_OBSERVATION_MODE && <p className="px-4 pt-3 text-xs text-muted-foreground">Stored Builderz records, not live Jira or verified agent progress.</p>}
         <div className="panel-header">
-          <h3 className="text-sm font-semibold">Task Pipeline</h3>
+          <h3 className="text-sm font-semibold">{A360_OBSERVATION_MODE ? 'Builderz Task Records' : 'Task Pipeline'}</h3>
           <span className="text-2xs text-muted-foreground font-mono-tight">0 tasks</span>
         </div>
         <div
@@ -44,8 +46,9 @@ export function TaskPipelineWidget({ data }: { data: DashboardData }) {
 
   return (
     <div className="panel">
+        {A360_OBSERVATION_MODE && <p className="px-4 pt-3 text-xs text-muted-foreground">Stored Builderz records, not live Jira or verified agent progress.</p>}
       <div className="panel-header">
-        <h3 className="text-sm font-semibold">Task Pipeline</h3>
+        <h3 className="text-sm font-semibold">{A360_OBSERVATION_MODE ? 'Builderz Task Records' : 'Task Pipeline'}</h3>
         <span className="text-2xs text-muted-foreground font-mono-tight">{total} total</span>
       </div>
       <div

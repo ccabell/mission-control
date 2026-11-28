@@ -1,5 +1,6 @@
 'use client'
 
+import { A360_OBSERVATION_MODE } from '@/lib/a360-mode'
 import type { DashboardData } from '../widget-primitives'
 
 export function SessionWorkbenchWidget({ data }: { data: DashboardData }) {
@@ -17,12 +18,12 @@ export function SessionWorkbenchWidget({ data }: { data: DashboardData }) {
             <p className="text-xs text-muted-foreground">
               {isSessionsLoading
                 ? 'Loading sessions...'
-                : isLocal
+                : A360_OBSERVATION_MODE ? 'No saved chats received' : isLocal
                   ? 'No active sessions'
                   : 'No gateway sessions'}
             </p>
             <p className="text-2xs text-muted-foreground/60 mt-1">
-              {isLocal
+              {A360_OBSERVATION_MODE ? 'Check the Windows publisher and Activity source timestamp.' : isLocal
                 ? 'Start a Claude or Codex session to see it here.'
                 : 'Sessions appear when gateway agents connect.'}
             </p>
@@ -35,7 +36,7 @@ export function SessionWorkbenchWidget({ data }: { data: DashboardData }) {
                 onClick={() => openSession(session)}
                 className="w-full text-left flex items-center gap-3"
               >
-                <div className={`w-2 h-2 rounded-full shrink-0 ${session.active ? 'bg-green-500' : 'bg-muted-foreground/30'}`} />
+                <div className={`w-2 h-2 rounded-full shrink-0 ${!A360_OBSERVATION_MODE && session.active ? 'bg-green-500' : 'bg-muted-foreground/30'}`} />
                 <div className="flex-1 min-w-0">
                   <div className="text-xs font-medium truncate font-mono-tight">{session.key || session.id}</div>
                   <div className="text-2xs text-muted-foreground">

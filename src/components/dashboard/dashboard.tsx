@@ -78,7 +78,7 @@ export function Dashboard() {
         .finally(() => setLoading(prev => ({ ...prev, sessions: false })))
     )
 
-    if (isLocal) {
+    if (isLocal && !A360_OBSERVATION_MODE) {
       requests.push(
         apiFetch<any>('/api/claude/sessions')
           .then((data) => {
@@ -116,8 +116,8 @@ export function Dashboard() {
   // Computed values
   const isSystemLoading = loading.system && !systemStats
   const isSessionsLoading = loading.sessions && sessions.length === 0
-  const isClaudeLoading = isLocal && loading.claude && !claudeStats
-  const isGithubLoading = isLocal && loading.github && !githubStats
+  const isClaudeLoading = !A360_OBSERVATION_MODE && isLocal && loading.claude && !claudeStats
+  const isGithubLoading = !A360_OBSERVATION_MODE && isLocal && loading.github && !githubStats
 
   const memPct = systemStats?.memory?.total
     ? Math.round((systemStats.memory.used / systemStats.memory.total) * 100)
@@ -152,7 +152,8 @@ export function Dashboard() {
 
   const claudeHealth = isClaudeLoading
     ? { value: 'Loading...', status: 'warn' as const }
-    : getProviderHealth(claudeStats?.active_sessions ?? claudeActive, claudeStats?.total_sessions ?? claudeLocalSessions.length)
+    : A360_OBSERVATION_MODE ? { value: 'Live activity unknown', status: 'warn' as const }
+      : getProviderHealth(claudeStats?.active_sessions ?? claudeActive, claudeStats?.total_sessions ?? claudeLocalSessions.length)
 
   const codexHealth = isSessionsLoading
     ? { value: 'Loading...', status: 'warn' as const }
@@ -183,7 +184,7 @@ export function Dashboard() {
           source: session.kind === 'codex-cli' ? 'codex-local' : session.kind === 'hermes' ? 'hermes-local' : 'claude-local',
           message: lastPrompt
             ? `Prompt: ${lastPrompt}`
-            : `${session.active ? 'Active' : 'Idle'} session: ${session.key || session.id}`,
+            : `${A360_OBSERVATION_MODE ? 'Saved chat' : session.active ? 'Active session' : 'Idle session'}: ${session.key || session.id}`,
         })
         return acc
       }, [])
@@ -258,11 +259,11 @@ export function Dashboard() {
   return (
     <div className="p-5 space-y-4">
       <OnboardingChecklistWidget />
-      <EmptyStateLaunchpad
+      {!A360_OBSERVATION_MODE && <EmptyStateLaunchpad
         agentCount={dbStats?.agents.total ?? agents.length}
         taskCount={dbStats?.tasks.total ?? tasks.length}
         onNavigate={navigateToPanel}
-      />
+      />}
       <WidgetGrid data={dashboardData} />
     </div>
   )

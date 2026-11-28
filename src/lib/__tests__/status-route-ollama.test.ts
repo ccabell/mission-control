@@ -111,7 +111,21 @@ describe('status route Ollama model discovery', () => {
     const response = await GET(new NextRequest('http://localhost/api/status?action=overview'))
 
     expect(response.status).toBe(200)
-    await expect(response.json()).resolves.toMatchObject({ sessions: { total: 0, active: 0 } })
+    await expect(response.json()).resolves.toMatchObject({ scope: 'hosting-server', sessions: { total: null, active: null } })
+    expect(getAllGatewaySessionsMock).not.toHaveBeenCalled()
+    expect(getAgentLiveStatusesMock).not.toHaveBeenCalled()
+    expect(runCommandMock).not.toHaveBeenCalled()
+  })
+
+  it('serves hosting metrics without probing unused runtimes in the shared observation deployment', async () => {
+    const { GET } = await import('@/app/api/status/route')
+    const response = await GET(new NextRequest('http://localhost/api/status?action=overview'))
+    expect(response.status).toBe(200)
+    const result = await response.json()
+    expect(result.scope).toBe('hosting-server')
+    expect(result.sessions.active).toBeNull()
+    expect(result.memory.total).toBeGreaterThan(0)
+    expect(runCommandMock).not.toHaveBeenCalled()
     expect(getAllGatewaySessionsMock).not.toHaveBeenCalled()
     expect(getAgentLiveStatusesMock).not.toHaveBeenCalled()
   })

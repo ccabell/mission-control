@@ -7,6 +7,16 @@ const sessionId = '01a1c5f1-afad-7102-a637-c4e2a998f1bb'
 beforeEach(() => mocks.api.mockReset())
 afterEach(cleanup)
 describe('Codex selected history', () => {
+  it('never shows the previous chat while the next selected chat is loading', async () => {
+    mocks.api.mockResolvedValueOnce({history:{status:'available', fetched:new Date().toISOString(), expires:new Date(Date.now()+60000).toISOString(), messages:[{role:'assistant',text:'First chat result'}]}})
+    const { rerender } = render(<CodexHistory sessionId={sessionId} />)
+    expect(await screen.findByText('First chat result')).toBeInTheDocument()
+    mocks.api.mockImplementationOnce(() => new Promise(() => {}))
+    rerender(<CodexHistory sessionId="01a20964-5594-73d2-93ab-11571dc3752d" />)
+    expect(screen.queryByText('First chat result')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Fetched /)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', {name:'Load recent history'})).toBeEnabled()
+  })
   it('does not request or upload history just because a chat is opened', async () => {
     mocks.api.mockResolvedValue({history:null})
     render(<CodexHistory sessionId={sessionId} />)

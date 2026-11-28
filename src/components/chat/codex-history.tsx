@@ -7,6 +7,10 @@ import { SessionMessage, shouldShowTimestamp } from './session-message'
 import type { ChatHistory } from '@/lib/a360-chat-history'
 
 export function CodexHistory({ sessionId }: { sessionId: string }) {
+  return <SelectedCodexHistory key={sessionId} sessionId={sessionId} />
+}
+
+function SelectedCodexHistory({ sessionId }: { sessionId: string }) {
   const [history, setHistory] = useState<ChatHistory | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)

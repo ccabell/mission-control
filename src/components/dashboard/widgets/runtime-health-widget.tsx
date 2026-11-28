@@ -9,9 +9,9 @@ export function RuntimeHealthWidget({ data }: { data: DashboardData }) {
 
   return (
     <div className="panel">
-      <div className="panel-header"><h3 className="text-sm font-semibold">Local Runtime Health</h3></div>
+      <div className="panel-header"><h3 className="text-sm font-semibold">{A360_OBSERVATION_MODE ? 'Observed Runtime Health' : 'Local Runtime Health'}</h3></div>
       <div className="panel-body space-y-3">
-        <HealthRow label="Local OS" value={localOsStatus.value} status={localOsStatus.status} />
+        <HealthRow label={A360_OBSERVATION_MODE ? "Hosting Server OS" : "Local OS"} value={localOsStatus.value} status={localOsStatus.status} />
         <HealthRow label="Claude Runtime" value={claudeHealth.value} status={claudeHealth.status} />
         <HealthRow label="Codex Runtime" value={codexHealth.value} status={codexHealth.status} />
         {!A360_OBSERVATION_MODE && <HealthRow label="Hermes Runtime" value={hermesHealth.value} status={hermesHealth.status} />}

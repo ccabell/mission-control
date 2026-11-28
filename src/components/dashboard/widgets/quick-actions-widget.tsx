@@ -21,6 +21,11 @@ function getContextualActions(data: DashboardData): Array<{
   icon: React.ReactNode
   priority: number
 }> {
+  if (A360_OBSERVATION_MODE) return [
+    { label: 'Saved Chats', desc: 'Read Claude + Codex history', tab: 'chat', icon: <SessionIcon />, priority: 100 },
+    { label: 'Relay Activity', desc: 'Delivery events and freshness', tab: 'activity', icon: <LogActionIcon />, priority: 90 },
+    { label: 'Task Board', desc: 'Builderz records; not live Jira', tab: 'tasks', icon: <TaskActionIcon />, priority: 80 },
+  ]
   const {
     isLocal,
     activeSessions,

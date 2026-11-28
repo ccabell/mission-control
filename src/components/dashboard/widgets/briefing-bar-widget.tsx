@@ -1,6 +1,7 @@
 'use client'
 
 import { formatTokensShort, type DashboardData } from '../widget-primitives'
+import { A360_OBSERVATION_MODE } from '@/lib/a360-mode'
 
 export function BriefingBarWidget({ data }: { data: DashboardData }) {
   const {
@@ -35,10 +36,10 @@ export function BriefingBarWidget({ data }: { data: DashboardData }) {
       {/* Top row: key counts */}
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
         <BriefingItem
-          dot="green"
+          dot={A360_OBSERVATION_MODE ? 'amber' : 'green'}
           onClick={() => navigateToPanel(isLocal ? 'sessions' : 'agents')}
         >
-          {isLocal
+          {A360_OBSERVATION_MODE ? 'Agent activity unknown' : isLocal
             ? <><b>{activeSessions}</b> active session{activeSessions !== 1 ? 's' : ''}</>
             : <><b>{onlineAgents}</b>/<b>{agentTotal}</b> agents online</>
           }
@@ -48,7 +49,7 @@ export function BriefingBarWidget({ data }: { data: DashboardData }) {
           dot="blue"
           onClick={() => navigateToPanel('tasks')}
         >
-          <b>{runningTasks}</b> task{runningTasks !== 1 ? 's' : ''} running
+          <b>{runningTasks}</b> {A360_OBSERVATION_MODE ? 'Builderz tasks marked running' : `task${runningTasks !== 1 ? 's' : ''} running`}
         </BriefingItem>
 
         {reviewCount > 0 && (
@@ -56,7 +57,7 @@ export function BriefingBarWidget({ data }: { data: DashboardData }) {
             dot="amber"
             onClick={() => navigateToPanel('tasks')}
           >
-            <b>{reviewCount}</b> need{reviewCount === 1 ? 's' : ''} review
+            <b>{reviewCount}</b> {A360_OBSERVATION_MODE ? 'Builderz tasks marked for review' : `need${reviewCount === 1 ? 's' : ''} review`}
           </BriefingItem>
         )}
 
@@ -69,7 +70,7 @@ export function BriefingBarWidget({ data }: { data: DashboardData }) {
           </BriefingItem>
         )}
 
-        {!isLocal && (
+        {!isLocal && !A360_OBSERVATION_MODE && (
           <BriefingItem dot={connection.isConnected ? 'green' : 'red'}>
             Gateway {connection.isConnected ? 'connected' : 'disconnected'}
             {connection.latency != null && <span className="text-muted-foreground/60 ml-1">{connection.latency}ms</span>}
@@ -81,17 +82,17 @@ export function BriefingBarWidget({ data }: { data: DashboardData }) {
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1 mt-1.5 text-2xs text-muted-foreground">
         <span>{sessions.length} session{sessions.length !== 1 ? 's' : ''} in history</span>
 
-        {isLocal && !isClaudeLoading && totalTokens > 0 && (
+        {isLocal && !A360_OBSERVATION_MODE && !isClaudeLoading && totalTokens > 0 && (
           <span>{formatTokensShort(totalTokens)} historical tokens</span>
         )}
 
-        {isLocal && !isClaudeLoading && (
+        {isLocal && !A360_OBSERVATION_MODE && !isClaudeLoading && (
           <span>{costDisplay} {subscriptionLabel ? 'subscription' : 'historical estimate (not billing)'}</span>
         )}
 
         {!isSystemLoading && memPct != null && (
           <span className="inline-flex items-center gap-1.5">
-            Memory {memPct}%
+            {A360_OBSERVATION_MODE ? 'Hosting server memory' : 'Memory'} {memPct}%
             <span className="inline-flex h-1.5 w-16 rounded-full bg-secondary overflow-hidden">
               <span
                 className={`h-full rounded-full transition-all duration-500 ${

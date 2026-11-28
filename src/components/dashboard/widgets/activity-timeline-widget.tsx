@@ -1,6 +1,7 @@
 'use client'
 
 import type { DashboardData, LogLike } from '../widget-primitives'
+import { A360_OBSERVATION_MODE } from '@/lib/a360-mode'
 
 function timeAgo(timestamp: number): string {
   const diff = Date.now() - timestamp
@@ -22,6 +23,7 @@ function getSourceLabel(source: string): string {
 }
 
 function getStatusBadge(log: LogLike): { label: string; className: string } {
+  if (A360_OBSERVATION_MODE) return { label: 'Saved', className: 'text-zinc-400 bg-zinc-500/10 border-zinc-500/20' }
   if (log.level === 'error') return { label: 'Error', className: 'text-red-400 bg-red-500/10 border-red-500/20' }
   if (log.message.toLowerCase().includes('completed') || log.message.toLowerCase().includes('done'))
     return { label: 'Done', className: 'text-green-400 bg-green-500/10 border-green-500/20' }
@@ -42,8 +44,8 @@ export function ActivityTimelineWidget({ data }: { data: DashboardData }) {
       <div className="panel-header">
         <h3 className="text-sm font-semibold">Activity</h3>
         <span className="inline-flex items-center gap-1.5 text-2xs text-muted-foreground">
-          <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-          Live
+          {!A360_OBSERVATION_MODE && <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />}
+          {A360_OBSERVATION_MODE ? 'Saved chat updates' : 'Live'}
         </span>
       </div>
       <div className="max-h-[340px] overflow-y-auto">
