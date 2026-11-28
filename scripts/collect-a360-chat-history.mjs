@@ -20,8 +20,8 @@ export function collectChatHistory(request, home = homedir(), now = Date.now()) 
     try { row = db.prepare('SELECT rollout_path FROM threads WHERE id = ? AND archived = 0').get(request.session_id) }
     finally { db.close() }
     if (!row?.rollout_path) return receipt
-    const root = realpathSync(join(home, '.codex', 'sessions'))
-    const file = realpathSync(row.rollout_path)
+    const root = realpathSync.native(join(home, '.codex', 'sessions'))
+    const file = realpathSync.native(row.rollout_path)
     const pathWithin = relative(root, file)
     if (!pathWithin || pathWithin.startsWith('..') || isAbsolute(pathWithin) || !basename(file).endsWith(request.session_id + '.jsonl')) return receipt
     fd = openSync(file, 'r')

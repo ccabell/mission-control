@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, toNamespacedPath } from 'node:path'
 import Database from 'better-sqlite3'
 import { collectChatHistory } from './collect-a360-chat-history.mjs'
 
@@ -30,6 +30,8 @@ test('selected history preserves public messages and withholds tools, reasoning,
   assert.equal(result.messages.length,3)
   assert.equal(result.messages[0].text,'Synthetic question')
   for (const hidden of ['private-reasoning','private-instructions','private-tool-result','synthetic-secret']) assert.ok(!JSON.stringify(result).includes(hidden))
+  db.prepare('UPDATE threads SET rollout_path = ?').run(toNamespacedPath(file))
+  assert.equal(collectChatHistory({session_id,request_id},home).status,'available')
   db.prepare('UPDATE threads SET archived = 1').run()
   assert.equal(collectChatHistory({session_id,request_id},home).status,'unavailable')
   db.prepare('UPDATE threads SET archived = 0, rollout_path = ?').run(join(home, 'outside.jsonl'))
