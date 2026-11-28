@@ -1,4 +1,5 @@
 import crypto from 'node:crypto'
+import { runtimeDiscoveryEnabled } from './runtime-discovery-policy'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -199,6 +200,7 @@ export interface RuntimeStatus {
   installed: boolean
   version: string | null
   running: boolean
+  runningChecked?: boolean
   authRequired: boolean
   authHint: string
   authenticated: boolean
@@ -384,7 +386,6 @@ function detectOpenClaw(): RuntimeStatus {
   const meta = RUNTIME_META.openclaw
   let installed = false
   let version: string | null = null
-  let running = false
 
   // Check config file existence
   if (config.openclawConfigPath && existsSync(config.openclawConfigPath)) {
@@ -406,24 +407,9 @@ function detectOpenClaw(): RuntimeStatus {
     // binary not found
   }
 
-  // Check if gateway port is listening (simple sync check)
-  try {
-    const net = require('node:net')
-    const socket = new net.Socket()
-    socket.setTimeout(500)
-    new Promise<boolean>((resolve) => {
-      socket.once('connect', () => { socket.destroy(); resolve(true) })
-      socket.once('error', () => { socket.destroy(); resolve(false) })
-      socket.once('timeout', () => { socket.destroy(); resolve(false) })
-      socket.connect(config.gatewayPort, config.gatewayHost)
-    })
-    // We can't await here synchronously, so just check config existence for "running"
-    running = installed
-  } catch {
-    // ignore
-  }
-
-  return { id: 'openclaw', ...meta, installed, version, running, authenticated: false, authenticationChecked: false }
+  // Installation cannot establish gateway health. The gateway connection owns
+  // that asynchronous check; this synchronous detector reports it as unknown.
+  return { id: 'openclaw', ...meta, installed, version, running: false, runningChecked: false, authenticated: false, authenticationChecked: false }
 }
 
 function detectHermes(): RuntimeStatus {
@@ -632,14 +618,14 @@ function undetectedStub(id: RuntimeId): RuntimeStatus {
 }
 
 export function detectRuntime(id: RuntimeId): RuntimeStatus {
-  if (runtimeScanDisabled()) return undetectedStub(id)
+  if (runtimeScanDisabled() || !runtimeDiscoveryEnabled(id)) return undetectedStub(id)
   const detector = DETECTORS[id]
   return detector ? detector() : { id, name: id, description: '', installed: false, version: null, running: false, authRequired: false, authHint: '', authenticated: false }
 }
 
 export function detectAllRuntimes(): RuntimeStatus[] {
-  if (runtimeScanDisabled()) return (Object.keys(DETECTORS) as RuntimeId[]).map(undetectedStub)
-  return Object.values(DETECTORS).map(fn => fn())
+  const ids = (Object.keys(DETECTORS) as RuntimeId[]).filter(runtimeDiscoveryEnabled)
+  return ids.map(id => runtimeScanDisabled() ? undetectedStub(id) : DETECTORS[id]())
 }
 
 // ---------------------------------------------------------------------------

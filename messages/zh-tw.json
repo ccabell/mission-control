@@ -315,7 +315,7 @@
       "gatewayRegistrationPending": "閘道器註冊待處理",
       "skipSetup": "跳過設定",
       "getStarted": "開始使用",
-      "runtimesReady": "{installed} of {total} runtimes ready",
+      "runtimesReady": "{installed} of {total} runtimes installed",
       "noRuntimesDetected": "No agent runtimes detected",
       "installAtLeastOne": "Install at least one to get started.",
       "goToSettings": "Go to Settings",

@@ -27,6 +27,7 @@ $env:PORT = [string]$Port
 $env:HOSTNAME = $ListenAddress
 $env:MC_ALLOWED_HOSTS = 'localhost,127.0.0.1,::1,100.79.143.126,desktop-f2n5lfh,desktop-f2n5lfh.tail397783.ts.net'
 $env:MC_WORKSPACE_ROOT = 'C:\Projects2'
+$env:MC_DISABLED_RUNTIMES = 'hermes,openclaw'
 $env:MISSION_CONTROL_DATA_DIR = (Resolve-Path -LiteralPath $DataDirectory).Path
 node .next/standalone/server.js *>> (Join-Path $DataDirectory 'mission-control.log')
 exit $LASTEXITCODE

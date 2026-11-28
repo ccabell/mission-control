@@ -315,7 +315,7 @@
       "gatewayRegistrationPending": "Enregistrement de la passerelle en attente",
       "skipSetup": "Passer la configuration",
       "getStarted": "Commencer",
-      "runtimesReady": "{installed} of {total} runtimes ready",
+      "runtimesReady": "{installed} of {total} runtimes installed",
       "noRuntimesDetected": "No agent runtimes detected",
       "installAtLeastOne": "Install at least one to get started.",
       "goToSettings": "Go to Settings",

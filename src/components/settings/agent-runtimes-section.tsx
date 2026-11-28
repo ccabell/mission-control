@@ -25,6 +25,7 @@ interface RuntimeStatus {
   installed: boolean
   version: string | null
   running: boolean
+  runningChecked?: boolean
   authRequired: boolean
   authHint: string
   authenticated: boolean
@@ -272,7 +273,7 @@ export function AgentRuntimesSection({ showFeedback }: Props) {
                               ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
                               : 'bg-muted/20 text-muted-foreground/60 border-border/20'
                           }`}>
-                            {rt.running ? 'Running' : 'Stopped'}
+                            {rt.runningChecked === false ? 'Status not checked' : rt.running ? 'Running' : 'Stopped'}
                           </span>
                         )}
                       </div>
