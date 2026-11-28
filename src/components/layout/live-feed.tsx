@@ -4,6 +4,7 @@ import { useMissionControl } from '@/store'
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { A360_OBSERVATION_MODE } from '@/lib/a360-mode'
 
 export function LiveFeed() {
   const { logs, sessions, activities, connection, dashboardMode, toggleLiveFeed } = useMissionControl()
@@ -131,17 +132,17 @@ export function LiveFeed() {
 
       {/* Active sessions mini-list */}
       <div className="border-t border-border px-3 py-2 shrink-0">
-        <div className="text-2xs font-medium text-muted-foreground mb-1.5">{t('activeSessions')}</div>
+        <div className="text-2xs font-medium text-muted-foreground mb-1.5">{A360_OBSERVATION_MODE ? 'Agent Activity Unknown' : t('activeSessions')}</div>
         <div className="space-y-1">
-          {sessions.filter(s => s.active).slice(0, 4).map(session => (
+          {!A360_OBSERVATION_MODE && sessions.filter(s => s.active).slice(0, 4).map(session => (
             <div key={session.id} className="flex items-center gap-1.5 text-2xs">
               <div className="w-1.5 h-1.5 rounded-full bg-green-500" />
               <span className="text-foreground truncate flex-1 font-mono-tight">{session.key || session.id}</span>
               <span className="text-muted-foreground">{session.model?.split('/').pop()?.slice(0, 8)}</span>
             </div>
           ))}
-          {sessions.filter(s => s.active).length === 0 && (
-            <div className="text-2xs text-muted-foreground">{t('noActiveSessions')}</div>
+          {(A360_OBSERVATION_MODE || sessions.filter(s => s.active).length === 0) && (
+            <div className="text-2xs text-muted-foreground">{A360_OBSERVATION_MODE ? 'Saved chats and relay events do not prove an agent is running.' : t('noActiveSessions')}</div>
           )}
         </div>
       </div>

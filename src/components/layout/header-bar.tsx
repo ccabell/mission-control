@@ -347,7 +347,7 @@ export function HeaderBar() {
         {/* Right: status + actions */}
         <div className="flex items-center justify-end gap-1.5 md:gap-2 min-w-0 shrink-0 ml-auto">
           <div className="hidden xl:flex items-center gap-3">
-            <Stat label={th('sessions')} value={`${activeSessions}/${sessions.length}`} />
+            <Stat label={A360_OBSERVATION_MODE ? 'Listed Chats' : th('sessions')} value={A360_OBSERVATION_MODE ? String(sessions.length) : `${activeSessions}/${sessions.length}`} />
             <NavigationLatencyStat />
             <SseBadge connected={connection.sseConnected ?? false} />
             <DigitalClock />
