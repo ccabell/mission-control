@@ -320,6 +320,8 @@
       "installAtLeastOne": "Install at least one to get started.",
       "goToSettings": "Go to Settings",
       "runtimeAuthenticated": "Authenticated",
+      "runtimeInstalled": "설치됨",
+      "runtimeAuthNotChecked": "로그인 확인 안 됨",
       "runtimeConfigured": "Configured",
       "runtimeNotAuthenticated": "Not authenticated",
       "runtimeNotInstalled": "Not installed",

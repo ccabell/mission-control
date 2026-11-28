@@ -28,6 +28,7 @@ interface RuntimeStatus {
   authRequired: boolean
   authHint: string
   authenticated: boolean
+  authenticationChecked?: boolean
   /** Declared per adapter version (#900) — depth of the MC integration, not host state. */
   capabilities?: RuntimeCapabilities
 }
@@ -331,7 +332,7 @@ export function AgentRuntimesSection({ showFeedback }: Props) {
 
                     {rt.installed && rt.authRequired && (
                       <p className={`text-2xs mt-1 ${rt.authenticated ? 'text-emerald-400/70' : 'text-amber-400'}`}>
-                        {rt.authenticated ? 'Authenticated' : rt.authHint}
+                        {rt.authenticationChecked === false ? 'Sign-in not checked' : rt.authenticated ? 'Authenticated' : rt.authHint}
                       </p>
                     )}
 

@@ -202,6 +202,8 @@ export interface RuntimeStatus {
   authRequired: boolean
   authHint: string
   authenticated: boolean
+  /** False when detection cannot establish a sign-in state. */
+  authenticationChecked?: boolean
 }
 
 export interface InstallJob {
@@ -421,7 +423,7 @@ function detectOpenClaw(): RuntimeStatus {
     // ignore
   }
 
-  return { id: 'openclaw', ...meta, installed, version, running, authenticated: true }
+  return { id: 'openclaw', ...meta, installed, version, running, authenticated: false, authenticationChecked: false }
 }
 
 function detectHermes(): RuntimeStatus {
@@ -462,23 +464,8 @@ function detectHermes(): RuntimeStatus {
 
   const running = installed && isHermesGatewayRunning()
 
-  // Check if hermes has a provider/model configured
-  let authenticated = false
-  if (installed) {
-    try {
-      const homeDir = require('node:os').homedir()
-      const configPath = join(homeDir, '.hermes', 'config.yaml')
-      if (existsSync(configPath)) {
-        const raw = require('node:fs').readFileSync(configPath, 'utf8')
-        // Has a model configured = considered authenticated/configured
-        authenticated = /^model:\s*\S+/m.test(raw)
-      }
-    } catch {
-      // ignore
-    }
-  }
-
-  return { id: 'hermes', ...meta, installed, version, running, authenticated }
+  // Old provider/model settings do not establish a current authenticated session.
+  return { id: 'hermes', ...meta, installed, version, running, authenticated: false, authenticationChecked: false }
 }
 
 function detectBinary(bins: string[], versionFlag = '--version'): { installed: boolean; version: string | null; resolvedBin: string | null } {

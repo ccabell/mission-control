@@ -320,6 +320,8 @@
       "installAtLeastOne": "Install at least one to get started.",
       "goToSettings": "Go to Settings",
       "runtimeAuthenticated": "Authenticated",
+      "runtimeInstalled": "Installiert",
+      "runtimeAuthNotChecked": "Anmeldung nicht geprüft",
       "runtimeConfigured": "Configured",
       "runtimeNotAuthenticated": "Not authenticated",
       "runtimeNotInstalled": "Not installed",
