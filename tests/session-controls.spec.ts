@@ -39,135 +39,44 @@ test.describe('Session Controls API', () => {
     expect(transcriptBody.messages.length).toBeGreaterThan(0)
   })
 
-  test('POST /api/sessions/continue returns OpenCode response over HTTP', async ({ request }) => {
-    const sessionsRes = await request.get('/api/sessions', { headers: API_KEY_HEADER })
-    expect(sessionsRes.status()).toBe(200)
-    const sessionsBody = await sessionsRes.json()
-    const opencodeSession = sessionsBody.sessions.find((session: any) => session.kind === 'opencode')
-    expect(opencodeSession).toBeDefined()
-
-    const continueRes = await request.post('/api/sessions/continue', {
+  test('refuses continuation of an existing saved session', async ({ request }) => {
+    const sessions = await request.get('/api/sessions', { headers: API_KEY_HEADER })
+    const { sessions: rows } = await sessions.json()
+    const saved = rows.find((row: { kind: string }) => row.kind === 'opencode')
+    expect(saved).toBeDefined()
+    const response = await request.post('/api/sessions/continue', {
       headers: API_KEY_HEADER,
-      data: {
-        kind: 'opencode',
-        id: opencodeSession.id,
-        prompt: 'say exactly CONTINUE_OK and nothing else',
-      },
+      data: { kind: saved.kind, id: saved.id, prompt: 'Synthetic request; must not execute' },
     })
-
-    expect(continueRes.status()).toBe(200)
-    const continueBody = await continueRes.json()
-    expect(continueBody).toMatchObject({ ok: true, reply: 'CONTINUE_OK' })
+    expect(response.status()).toBe(409)
+    expect((await response.json()).error).toContain('remote session control is not connected')
   })
 
-  // ── POST /api/sessions – set-thinking ─────────
-
-  test('POST set-thinking requires sessionKey and level', async ({ request }) => {
-    // Missing sessionKey
-    const res1 = await request.post('/api/sessions?action=set-thinking', {
-      headers: API_KEY_HEADER,
-      data: { level: 'high' },
+  for (const action of ['set-thinking', 'set-verbose', 'set-label', 'do-magic']) {
+    test(`refuses ${action} in observation mode, including valid-looking input`, async ({ request }) => {
+      const response = await request.post(`/api/sessions?action=${action}`, {
+        headers: API_KEY_HEADER,
+        data: { sessionKey: 'synthetic-session', level: 'high', label: 'Synthetic label' },
+      })
+      expect(response.status()).toBe(409)
+      expect((await response.json()).error).toContain('remote session control is not connected')
     })
-    expect(res1.status()).toBe(400)
-    const body1 = await res1.json()
-    expect(body1.error).toContain('session key')
+  }
 
-    // Missing level
-    const res2 = await request.post('/api/sessions?action=set-thinking', {
-      headers: API_KEY_HEADER,
-      data: { sessionKey: 'test-session' },
+  test('refuses deletion of saved sessions', async ({ request }) => {
+    const response = await request.delete('/api/sessions', {
+      headers: API_KEY_HEADER, data: { sessionKey: 'synthetic-session' },
     })
-    expect(res2.status()).toBe(400)
-    const body2 = await res2.json()
-    expect(body2.error).toContain('thinking level')
+    expect(response.status()).toBe(409)
+    expect((await response.json()).error).toContain('remote session control is not connected')
   })
 
-  test('POST set-thinking rejects invalid level', async ({ request }) => {
-    const res = await request.post('/api/sessions?action=set-thinking', {
-      headers: API_KEY_HEADER,
-      data: { sessionKey: 'test-session', level: 'turbo' },
+  test('refuses runtime termination of a saved session', async ({ request }) => {
+    const response = await request.post('/api/sessions/synthetic-session/control', {
+      headers: API_KEY_HEADER, data: { kind: 'codex-cli', action: 'terminate' },
     })
-    expect(res.status()).toBe(400)
-    const body = await res.json()
-    expect(body.error).toContain('thinking level')
-  })
-
-  // ── POST /api/sessions – set-verbose ──────────
-
-  test('POST set-verbose requires sessionKey', async ({ request }) => {
-    const res = await request.post('/api/sessions?action=set-verbose', {
-      headers: API_KEY_HEADER,
-      data: { level: 'on' },
-    })
-    expect(res.status()).toBe(400)
-    const body = await res.json()
-    expect(body.error).toContain('session key')
-  })
-
-  test('POST set-verbose rejects invalid level', async ({ request }) => {
-    const res = await request.post('/api/sessions?action=set-verbose', {
-      headers: API_KEY_HEADER,
-      data: { sessionKey: 'test-session', level: 'maximum' },
-    })
-    expect(res.status()).toBe(400)
-    const body = await res.json()
-    expect(body.error).toContain('verbose level')
-  })
-
-  // ── POST /api/sessions – set-label ────────────
-
-  test('POST set-label requires sessionKey and label', async ({ request }) => {
-    // Missing sessionKey
-    const res1 = await request.post('/api/sessions?action=set-label', {
-      headers: API_KEY_HEADER,
-      data: { label: 'my-label' },
-    })
-    expect(res1.status()).toBe(400)
-    const body1 = await res1.json()
-    expect(body1.error).toContain('session key')
-
-    // Missing label (numeric instead of string)
-    const res2 = await request.post('/api/sessions?action=set-label', {
-      headers: API_KEY_HEADER,
-      data: { sessionKey: 'test-session', label: 12345 },
-    })
-    expect(res2.status()).toBe(400)
-    const body2 = await res2.json()
-    expect(body2.error).toContain('Label')
-  })
-
-  // ── POST /api/sessions – invalid action ───────
-
-  test('POST with invalid action returns 400', async ({ request }) => {
-    const res = await request.post('/api/sessions?action=do-magic', {
-      headers: API_KEY_HEADER,
-      data: { sessionKey: 'test-session' },
-    })
-    expect(res.status()).toBe(400)
-    const body = await res.json()
-    expect(body.error).toContain('Invalid action')
-  })
-
-  // ── DELETE /api/sessions ──────────────────────
-
-  test('DELETE requires sessionKey', async ({ request }) => {
-    const res = await request.delete('/api/sessions', {
-      headers: API_KEY_HEADER,
-      data: {},
-    })
-    expect(res.status()).toBe(400)
-    const body = await res.json()
-    expect(body.error).toContain('session key')
-  })
-
-  test('DELETE rejects invalid sessionKey format', async ({ request }) => {
-    const res = await request.delete('/api/sessions', {
-      headers: API_KEY_HEADER,
-      data: { sessionKey: '../../etc/passwd' },
-    })
-    expect(res.status()).toBe(400)
-    const body = await res.json()
-    expect(body.error).toContain('session key')
+    expect(response.status()).toBe(409)
+    expect((await response.json()).error).toContain('remote session control is not connected')
   })
 
   // ── Auth guard ────────────────────────────────

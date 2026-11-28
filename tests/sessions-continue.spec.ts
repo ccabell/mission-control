@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { API_KEY_HEADER } from './helpers'
 
-test.describe('Sessions Continue API', () => {
+test.describe('Hosted observation continuation guard', () => {
   test('requires auth', async ({ request }) => {
     const res = await request.post('/api/sessions/continue', {
       data: {
@@ -13,7 +13,7 @@ test.describe('Sessions Continue API', () => {
     expect(res.status()).toBe(401)
   })
 
-  test('rejects invalid kind', async ({ request }) => {
+  test('refuses unsupported provider continuation before parsing kind', async ({ request }) => {
     const res = await request.post('/api/sessions/continue', {
       headers: API_KEY_HEADER,
       data: {
@@ -22,10 +22,10 @@ test.describe('Sessions Continue API', () => {
         prompt: 'ping',
       },
     })
-    expect(res.status()).toBe(400)
+    expect(res.status()).toBe(409)
   })
 
-  test('rejects invalid session id', async ({ request }) => {
+  test('refuses continuation before parsing a session path', async ({ request }) => {
     const res = await request.post('/api/sessions/continue', {
       headers: API_KEY_HEADER,
       data: {
@@ -34,10 +34,10 @@ test.describe('Sessions Continue API', () => {
         prompt: 'ping',
       },
     })
-    expect(res.status()).toBe(400)
+    expect(res.status()).toBe(409)
   })
 
-  test('rejects empty prompt', async ({ request }) => {
+  test('refuses continuation even with an empty prompt', async ({ request }) => {
     const res = await request.post('/api/sessions/continue', {
       headers: API_KEY_HEADER,
       data: {
@@ -46,10 +46,10 @@ test.describe('Sessions Continue API', () => {
         prompt: '   ',
       },
     })
-    expect(res.status()).toBe(400)
+    expect(res.status()).toBe(409)
   })
 
-  test('rejects oversized prompt', async ({ request }) => {
+  test('refuses continuation even with an oversized prompt', async ({ request }) => {
     const res = await request.post('/api/sessions/continue', {
       headers: API_KEY_HEADER,
       data: {
@@ -58,6 +58,6 @@ test.describe('Sessions Continue API', () => {
         prompt: 'x'.repeat(6001),
       },
     })
-    expect(res.status()).toBe(400)
+    expect(res.status()).toBe(409)
   })
 })
