@@ -22,8 +22,15 @@ export async function POST(request: NextRequest) {
   catch { return NextResponse.json({ error: 'Expected only a Codex session_id' }, { status: 400, headers }) }
   const workspace = auth.user.workspace_id ?? 1
   const feed = readObservation(config.dataDir, workspace)
-  if (feed.status !== 'Receiving observations' || !feed.snapshot?.sessions?.some(row => row.client === 'codex' && row.id === id)) {
-    return NextResponse.json({ error: 'This chat is not in the fresh Windows Codex index. Wait for the publisher to reconnect.' }, { status: 409, headers })
+  if (feed.status !== 'Receiving observations') {
+    return NextResponse.json({ error: 'Windows observations are stale. Check that the PC and publisher are running, then try again.' }, { status: 409, headers })
+  }
+  const indexed = feed.snapshot?.sessions?.some(row => row.client === 'codex' && row.id === id)
+  const registered = feed.snapshot?.lanes.some(row => row.client === 'codex' && row.session_id === id)
+  // Registered chats can be older than the recent-session window. The Windows
+  // collector still verifies the unarchived DB row, canonical path and file ID.
+  if (!indexed && !registered) {
+    return NextResponse.json({ error: 'This chat is not in the current Codex list or registered address book. Open the original chat; reconnecting alone will not add it.' }, { status: 409, headers })
   }
   try { return NextResponse.json({ history: requestChatHistory(config.dataDir, workspace, id) }, { status: 202, headers }) }
   catch { return NextResponse.json({ error: 'History requests are busy; wait for the Windows publisher.' }, { status: 429, headers }) }
